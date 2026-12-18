@@ -162,7 +162,7 @@ const large=12345678901234567890123456789n
 const exact=String(large**2n)
 assert(E.moves(['=',exact,exact],'1',1).some(m=>!m.input&&E.same(m.run()[1],['²',String(large)])))
 const denominator=['=',['÷','9','x'],'x']
-assert.deepEqual(E.moves(denominator,'1',2,'3')[0].run(),['=','3','x'])
+assert.equal(E.moves(denominator,'1',2,'3').length,0)
 assert.deepEqual(E.moves(['=','3','x'],'1',1,'3')[3].run('x'),denominator)
 assert(!E.moves(['=',['÷','2','x'],['÷','2','3']],'1',2,'3').some(m=>m.title==='계산'))
 console.log('Square and variable denominator cases passed')
@@ -290,7 +290,18 @@ for(const zero of ['0',['−','x','3']]){
  assert(!E.moves(['=',['÷',['×','x',zero],'2'],'0'],'1',3,'3').some(m=>m.title==='복분수 만들기'))
 }
 assert(!E.moves(['=',['÷',ax(5),'3'],'5'],'1',2,'3').some(m=>m.title==='계수 나누기'))
-assert.throws(()=>E.moves(['=',['−','x','x'],'0'],'1',2,'3').find(m=>m.title==='계산').run(),/x가 하나/)
+for(const part of [['+','x','2'],['−','x','x'],['²','x'],['×','x','x'],['+','x','x'],['÷','x','1'],['÷','9','x']]){
+ const moves=E.moves(['=',part,part],'1',2,'3')
+ assert(!moves.some(m=>['계산','제곱 계산','x로 병합'].includes(m.title)))
+}
+const symbolic=['=',['+','x','x'],['×','2','x']]
+const merges=E.moves(symbolic,'1',2,'3')
+assert.deepEqual(merges.map(m=>m.title),['동류항 병합'])
+assert.deepEqual(merges[0].run()[1],ax(2))
+const once=E.moves(symbolic,'11',4,'3')[0].run()
+assert.equal(E.moves(once,'1',2,'3').length,0)
+const twice=E.moves(once,'12',4,'3')[0].run()
+assert.deepEqual(E.moves(twice,'1',2,'3')[0].run()[1],'6')
 console.log(pairs+' algebraic transformations and inverses passed')
 
 let difficultyCases=0

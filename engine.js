@@ -317,20 +317,21 @@ const Engine = (() => {
         fixed(coefficient+'x로 병합',['ax',coefficient,'x'])
         return list
       }
-      if(op==='²'&&atom(a)){
+      // Only explicit integers can be evaluated. x must be substituted first.
+      if(op==='²'&&integer(a)){
         const result=String(number(a)**2n)
         fixed('제곱 계산',result)
         if(result===root)fixed('x로 병합','x')
       }
       if(op==='×'&&same(a,b))fixed('제곱으로 묶기',['²',a])
-      if(atom(a)&&atom(b)) {
+      if(integer(a)&&integer(b)) {
         const x=number(a),y=number(b)
         if(op!=='÷'||x%y===0n){
           const result=String(op==='+'?x+y:op==='−'?x-y:op==='×'?x*y:x/y)
           fixed('계산',result)
           if(result===root&&acceptsX)fixed('x로 병합','x')
         }
-        if(op==='÷'&&integer(a)&&integer(b)) add('정수 약분',n=>{
+        if(op==='÷') add('정수 약분',n=>{
           nonzero(n);check(x%n===0n&&y%n===0n,'분자와 분모의 공약수를 입력하세요.')
           return ['÷',String(x/n),String(y/n)]
         },'공약수')

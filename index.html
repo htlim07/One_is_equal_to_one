@@ -5,18 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>One is equal to one · 등식 공방</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="study.css">
 </head>
 <body>
 <header><div class="wrap row">
   <div class="brand"><b>=</b>One is equal to one</div>
+  <button id="learn" data-icon="book" title="교육 모드">교육 모드</button>
   <button id="endless" data-icon="infinity">무한 모드</button>
   <button id="linear" aria-label="방정식 무한 모드"><i>x</i> 방정식</button>
   <button id="levels" data-icon="grid">스테이지</button>
   <button id="help" data-icon="help">도움말</button>
 </div></header>
+<section id="academy" class="wrap" hidden></section>
 <main class="wrap">
   <div class="row intro">
     <div><div id="stage"></div><h1 id="name"></h1></div>
+    <button id="lessonList" hidden>← 문제 목록</button>
+    <button id="review" hidden>학습 내용</button>
     <div id="difficulty" role="group" aria-label="난이도별 문제 생성 스텝" hidden></div>
     <button id="shuffle" data-icon="shuffle" hidden>새 문제</button>
     <button class="square" id="prev" title="이전 스테이지" data-icon="left"></button>
@@ -24,12 +29,13 @@
   </div>
   <div class="layout"><div class="play">
     <section class="target">
-      <div class="row" data-icon="flag">목표 등식 <span id="generated" hidden></span></div>
+      <div class="row" data-icon="flag"><span id="goalTitle">목표 등식</span><span id="tasks" hidden></span><span id="generated" hidden></span></div>
       <div class="formula-view">
         <button hidden class="pan" data-icon="left" title="목표 등식 앞부분 보기"></button>
         <div class="scroll" id="goal" aria-label="목표 등식"></div>
         <button hidden class="pan" data-icon="right" title="목표 등식 뒷부분 보기"></button>
       </div>
+      <div id="destination" hidden></div>
     </section>
     <section class="card board">
       <div class="row bar"><h2>현재 등식</h2><span id="step"></span><span id="solution" hidden></span>
@@ -43,11 +49,15 @@
         <button hidden class="pan" data-icon="right" title="현재 등식 뒷부분 보기"></button>
       </div>
       <div id="blocks" hidden><button id="editBlocks">괄호 편집</button><span id="blockHelp"></span></div>
+      <div id="coach" hidden></div>
       <div id="controls">
         <div class="tabs">
           <button data-icon="equal">양변조작</button><button data-icon="split">분할</button>
           <button data-icon="merge">병합</button><button data-icon="swap">식변형</button>
           <button id="substitute" hidden>치환</button>
+        </div>
+        <div class="row" id="wholeSide" hidden>
+          <button data-side="1">좌변 전체 선택</button><button data-side="2">우변 전체 선택</button>
         </div>
         <form id="form">
           <div id="message" aria-live="polite"></div>
@@ -59,7 +69,7 @@
           </div>
         </form>
       </div>
-      <div id="win" hidden><h2>목표 등식을 완성했어요!</h2><button class="primary" id="continue"></button></div>
+      <div id="win" hidden><h2>목표 등식을 완성했어요!</h2><div id="summary" hidden></div><div class="row finish"><button id="retry" hidden>다시 풀기</button><button id="backList" hidden>목록</button><button class="primary" id="continue"></button></div></div>
     </section>
   </div>
   <aside class="card">
@@ -69,5 +79,5 @@
   </aside></div>
 </main>
 <dialog><div class="row"><h2 id="title"></h2><button class="square" data-icon="close" id="close" title="닫기"></button></div><div id="body"></div></dialog>
-<script src="engine.js"></script><script src="levels.js"></script><script src="endless.js"></script><script src="app.js"></script>
+<script src="engine.js"></script><script src="levels.js"></script><script src="endless.js"></script><script src="lessons.js"></script><script src="course.js"></script><script src="study.js"></script><script src="app.js"></script>
 </body></html>

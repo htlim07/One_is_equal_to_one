@@ -1,6 +1,7 @@
 'use strict'
 const $=id=>document.getElementById(id)
 const icons={
+ book:'M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20',
  infinity:'M12 12C8 5 2 5 2 12S8 19 12 12 22 5 22 12 16 19 12 12Z',
  shuffle:'M3 6h3c5 0 7 12 12 12h3l-3-3m3 3-3 3M3 18h3q2 0 4-3m4-6q2-3 4-3h3l-3-3m3 3-3 3',
  grid:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
@@ -73,6 +74,7 @@ try {
  }
 } catch {}
 function save(){
+ if(study.active)return study.save()
  try{localStorage.setItem(key,JSON.stringify({index,done,sessions,endless,algebra,progress}))}catch{}
 }
 const current=()=>s.history[s.pos].e
@@ -97,22 +99,26 @@ function math(e,interactive=false) {
      }).join('')
    }
    const bracket=interactive&&(op==='()'||parent===op&&Engine.associative(t))?' class="bracket" title="괄호 풀기"':''
+   // Only the numerator, rule and denominator belong in the vertical stack.
+   if(grouped&&fraction)html='<span class="frac">'+html+'</span>'
    if(grouped) html='<span'+bracket+'>(</span>'+html+'<span'+bracket+'>)</span>'
    const attrs=interactive&&p?' data-p="'+p+'" tabindex="0" role="button"':''
    const range=interactive&&Engine.associative(t)&&t.length>3?' data-range="true"':''
-   return '<span class="'+(p?'part':'expr')+(fraction?' frac':'')+(coefficient?' coeff':'')+(op==='²'?' square-term':'')+'"'+attrs+range+'>'+html+'</span>'
+   const fractionClass=fraction?(grouped?' fraction-base':' frac'):''
+   return '<span class="'+(p?'part':'expr')+fractionClass+(coefficient?' coeff':'')+(op==='²'?' square-term':'')+'"'+attrs+range+'>'+html+'</span>'
  }
  return '<span class="math">'+draw(e,'','')+'</span>'
 }
 function openModal(title,body){
  $('title').textContent=title;$('body').innerHTML=body
- if(!dialog.open) dialog.showModal()
+ if(!dialog.open) if(!dialog.open)dialog.showModal()
+ $('body').parentElement.scrollTop=0
 }
 $('close').onclick=()=>dialog.close()
 dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
 function list(){
  openModal('스테이지 · '+done.length+' / '+Levels.length,Levels.map((l,i)=>
-  '<button class="'+(!endless&&index===i?'active':'')+'" data-index="'+i+'">'+pad(i+1)+'　'+l.name+(done.includes(i)?'　✓':'')+'</button>').join(''))
+  '<button class="'+(!study.active&&!endless&&index===i?'active':'')+'" data-index="'+i+'">'+pad(i+1)+'　'+l.name+(done.includes(i)?'　✓':'')+'</button>').join(''))
 }
 $('levels').onclick=list
 $('body').onclick=e=>{
@@ -122,7 +128,7 @@ $('body').onclick=e=>{
 $('help').onclick=()=>openModal('게임 방법',`
  <p>시작 식에서 출발해 목표와 양쪽 수식의 모양을 똑같이 만드세요. 괄호와 순서도 중요해요. 횟수 제한은 없어요.</p>
  <p><b>긴 등식</b>　왼쪽으로 밀거나 양옆 화살표를 눌러 나머지 식을 볼 수 있어요. 마우스로도 밀 수 있고, 괄호 편집 중에는 항을 드래그해 묶을 수 있어요.</p>
- <p><b>방정식 무한 모드</b>　−9부터 9 사이에서 정한 해로 시작해요. x나 해와 같은 정수를 누르면 치환할 수 있어요. x²이나 분모의 x도 처음 해로 계산해요. 분모가 0이 되면 안 돼요.</p>
+ <p><b>방정식 무한 모드</b>　−9부터 9 사이에서 정한 해로 시작해요. 수식에서 항을 선택해도 현재 탭은 유지돼요. x가 들어간 식을 숫자로 계산하려면 치환 탭에서 x를 정수로 바꾼 뒤 병합하세요. 분모가 0이 되면 안 돼요.</p>
  <p><b>계수와 치환</b>　식 전체에 x가 하나 이상 남아야 해요. x와 1x를 누르면 계수 1을 붙이거나 뗄 수 있어요. 3 × x 또는 x × 3을 병합하면 3x가 돼요. 3x를 눌러 x를 치환한 뒤 곱셈을 병합하세요.</p>
  <p><b>동류항</b>　2x + 3x의 +를 눌러 5x로 병합하세요. 5x에서 분할을 누르면 계수를 다시 나눌 수 있어요. 정수와 동류항의 곱셈, 나눗셈, 분수의 계수 약분도 지원해요.</p>
  <p><b>제곱</b>　양변조작에서 □²을 누르거나, 9 같은 수를 분할해 3² 또는 (−3)²을 만드세요. 같은 두 식의 곱은 병합에서 제곱으로 묶을 수 있어요.</p>
@@ -210,50 +216,53 @@ function newRound(withX=algebra){
  rounds[selected]={...puzzle,root,number:(rounds[selected]?.number||0)+1,session:fresh(puzzle.guide[0].before)}
  start(index,true,withX)
 }
-function start(i,infinite=false,withX=false){
+function start(i,infinite=false,withX=false,lesson=null){
+ study.enter(lesson)
  const {rounds,selected}=track(withX)
  if(infinite&&!rounds[selected])return newRound(withX)
  endless=infinite
  algebra=withX
  index=i
- level=endless?rounds[selected]:Levels[i]
- s=endless?level.session:(sessions[i]??=fresh())
+ level=lesson||(endless?rounds[selected]:Levels[i])
+ s=lesson?study.session():(endless?level.session:(sessions[i]??=fresh()))
  document.body.classList.toggle('algebra',algebra)
  $('substitute').hidden=$('solution').hidden=!algebra
  $('solution').textContent=algebra?'x = '+level.root.replace('-','−'):''
- $('linear').setAttribute('aria-pressed',algebra)
+ $('linear').setAttribute('aria-pressed',algebra&&!lesson)
  $('endless').setAttribute('aria-pressed',endless&&!algebra)
- $('prev').hidden=$('next').hidden=endless
+ $('prev').hidden=$('next').hidden=endless||!!lesson
  $('shuffle').hidden=!endless
  $('difficulty').hidden=$('generated').hidden=!endless
  for(const button of $('difficulty').children)button.setAttribute('aria-pressed',button.dataset.difficulty===selected)
  $('generated').textContent=endless?'생성 '+level.guide.length+'회':''
  $('name').textContent=algebra?'방정식':endless?'무한 모드':level.name
  $('stage').textContent=endless?(algebra?'∞ 무한 모드 · ':'')+'ROUND '+pad(level.number):'STAGE '+pad(i+1)+' / '+Levels.length
- showGoal(level.target,false,true)
+ if(lesson)study.heading()
+ else showGoal(level.target,false,true)
  $('eq').scrollLeft=0
  $('prev').disabled=!i;$('next').disabled=i===Levels.length-1
  render()
 }
-$('endless').onclick=()=>start(index,!endless||algebra)
-$('linear').onclick=()=>start(index,!algebra,!algebra)
+$('endless').onclick=()=>start(index,study.inStudy()||!endless||algebra)
+$('linear').onclick=()=>start(index,study.inStudy()||!algebra,study.inStudy()||!algebra)
 $('shuffle').onclick=()=>{
  if(!s.pos||Engine.same(current(),level.target)||confirm('현재 풀이를 지우고 새 문제를 만들까요?'))newRound()
 }
 $('prev').onclick=()=>start(index-1)
 $('next').onclick=()=>start(index+1)
-$('continue').onclick=()=>endless?newRound():index+1<Levels.length?start(index+1):list()
-$('reset').onclick=()=>{if(s.pos){s.pos=0;render()}}
+$('continue').onclick=()=>study.active?study.advance():endless?newRound():index+1<Levels.length?start(index+1):list()
+$('reset').onclick=()=>{if(study.active)return study.restart(true)
+ if(s.pos){s.pos=0;render()}}
 $('undo').onclick=()=>{if(s.pos){s.pos--;render()}}
 $('redo').onclick=()=>{if(s.pos+1<s.history.length){s.pos++;render()}}
 document.addEventListener('keydown',e=>{
- if(!dialog.open&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&e.target!==$('number')){
+ if(!dialog.open&&$('academy').hidden&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&e.target!==$('number')){
    e.preventDefault();$(e.shiftKey?'redo':'undo').click()
  }
 })
 function render(){
- const e=current(),win=Engine.same(e,level.target)
- if(win&&!endless&&!done.includes(index))done.push(index)
+ const e=current(),win=study.active?study.evaluate():Engine.same(e,level.target)
+ if(win&&!study.active&&!endless&&!done.includes(index))done.push(index)
  $('step').textContent='STEP '+s.pos
  showCurrent(e,!win,!s.pos)
  $('blocks').hidden=win||!$('eq').querySelector('.bracket,[data-range]')
@@ -263,11 +272,17 @@ function render(){
   '<div class="record">'+(i?pad(i)+'　':'')+label+'<div class="scroll">'+math(e)+'</div></div>').join('')
  $('history').scrollTop=$('history').scrollHeight
  $('controls').hidden=win;$('win').hidden=!win;$('hint').disabled=win
- $('continue').textContent=endless?'다음 문제 →':index+1<Levels.length?'다음 스테이지 →':'스테이지 목록'
+ $('continue').textContent=study.active?study.continueLabel():endless?'다음 문제 →':index+1<Levels.length?'다음 스테이지 →':'스테이지 목록'
  select(0,'')
+ if(study.active)study.afterRender(win)
  save()
 }
+$('wholeSide').onclick=e=>{
+ if(e.target.dataset.side&&mode===3&&study.active)select(3,e.target.dataset.side)
+}
 function select(i,p){
+ if(study.lockedTab(i))return
+ $('wholeSide').hidden=!(study.active&&i===3&&current().slice(1).some(t=>Engine.associative(t)&&Engine.termPaths(t).length>2))
  mode=i;path=p;choice=0
  if(mode!==3)preferGrouping=false
  anchor=null
@@ -277,15 +292,17 @@ function select(i,p){
  $('eq').querySelectorAll('.in-range').forEach(el=>el.classList.remove('in-range'))
  tabs.forEach((tab,j)=>{tab.classList.toggle('active',i===j);tab.setAttribute('aria-pressed',i===j)})
  $('eq').querySelectorAll('[data-p]').forEach(el=>el.classList.toggle('picked',el.dataset.p===p))
- options=i&&!p?[]:Engine.moves(current(),p,mode,level.root)
+ options=i&&!p?[]:Engine.moves(current(),i?p:'',mode,level.root)
+ if(study.active)study.classify()
  const unit=options.findIndex(o=>o.title==='x → 1x'||o.title==='1x → x')
- choose(unit>=0&&i===4?unit:0)
+ choose(unit>=0&&i===4&&!options[unit].locked?unit:options.findIndex(o=>!o.locked))
 }
 tabs.forEach((tab,i)=>tab.onclick=()=>{
  preferGrouping=false
- select(i,i?path:'')
+ select(i,i===0&&mode===0?'':path)
 })
 $('editBlocks').onclick=()=>{
+ if(study.blockGrouping())return
  preferGrouping=!preferGrouping
  select(preferGrouping?3:0,'')
 }
@@ -304,12 +321,12 @@ function previewBlock(p,first,last,preferSwap=false){
  choose(idx)
 }
 function termAt(node){
+ if(mode!==3)return null
  const group=node.closest('[data-range]')
  if(group&&group!==node){
    const p=group.dataset.p
    return {p,i:Engine.slot(node.dataset.p[p.length])}
  }
- if(mode!==3)return null
  const selected=node.dataset.p
  let p=selected.slice(0,-1)
  const parent=Engine.at(current(),p)
@@ -345,12 +362,29 @@ function beginRange(term){
  $('blockHelp').textContent='교환할 다른 항이나 묶을 범위의 끝을 선택하세요.'
  $('message').textContent='다시 누르면 선택이 취소돼요.'
 }
+function blockedTransfer(move){
+ return mode===0&&path&&move?.title===(path[0]==='1'?'좌변으로 이항':'우변으로 이항')
+}
+function updateTransferButtons(){
+ for(const button of $('choices').children){
+   button.disabled=!!blockedTransfer(options[button.dataset.choice])
+ }
+}
 function pick(event){
  const node=event.target.closest('[data-p]')
  if(!node)return
  const p=node.dataset.p
+ // Both-side moves always act on the whole equation. Keep the pending
+ // operation and input intact, and remember the selection for the next tab.
+ if(mode===0){
+   path=p
+   $('eq').querySelectorAll('[data-p]').forEach(el=>el.classList.toggle('picked',el===node))
+   if(blockedTransfer(options[choice]))choose(-1)
+   else updateTransferButtons()
+   return
+ }
+ if(mode!==3)return select(mode,p)
  if(event.target.dataset.gap){
-   if(mode===2&&Engine.moves(current(),p,2,level.root).length)return select(2,p)
    const i=Number(event.target.dataset.gap)
    return previewBlock(p,i,i+1)
  }
@@ -359,7 +393,7 @@ function pick(event){
    const i=Engine.slot(p.at(-1))
    return previewBlock(p.slice(0,-1),i,i)
  }
- if(mode===3&&(anchor||!Engine.associative(Engine.at(current(),p)))){
+ if(anchor||!Engine.associative(Engine.at(current(),p))){
    const term=termAt(node)
    if(term){
      if(!anchor||anchor.p!==term.p)return beginRange(term)
@@ -367,12 +401,7 @@ function pick(event){
      return pair(anchor,term,!preferGrouping)
    }
  }
- const item=Engine.at(current(),p)
- const canSub=algebra&&Engine.moves(current(),p,4,level.root).length>0
- const mergeRange=mode===2&&node.hasAttribute('data-range')&&Engine.moves(current(),p,2,level.root).length
- const next=mergeRange?2:item[0]==='()'||node.hasAttribute('data-range')?3:canSub&&mode===4?4:canSub&&mode!==1&&
-   (Engine.atom(item)||item[0]==='ax')?4:Engine.atom(item)?1:mode===4?2:mode||2
- select(next,p)
+ select(mode,p)
 }
 $('eq').onpointerdown=e=>{
  drag=null
@@ -393,6 +422,12 @@ $('eq').onpointercancel=()=>{drag=null}
 $('eq').onclick=e=>{if(!drag?.completed)pick(e);drag=null}
 $('eq').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(e)}}
 function choose(i){
+ if(options[i]?.locked){
+   const ch=options[i].locked
+   choose(-1)
+   study.explainLock(ch)
+   return
+ }
  choice=i
  const m=options[i]
  $('eq').querySelectorAll('.in-range').forEach(el=>el.classList.remove('in-range'))
@@ -412,7 +447,8 @@ function choose(i){
    }
  }
  $('choices').innerHTML=options.map((o,j)=>'<button type="button" data-choice="'+j+'" title="'+o.title+'" aria-pressed="'+(j===i)+'" class="'+(o.symbol?'symbol ':'')+(j===i?'active':'')+'">'+(o.symbol||o.title)+'</button>').join('')
- if(selected?.hasAttribute('data-range')&&options.length>8){
+ if(mode===0)updateTransferButtons()
+ if(!study.active&&mode===3&&selected?.hasAttribute('data-range')&&options.length>8){
    for(const button of $('choices').children){
      const option=options[+button.dataset.choice]
      const related=option.block&&m?.swap&&m.swap[0]===Engine.key(option.block.from)&&m.swap[1]===Engine.key(option.block.to)
@@ -424,28 +460,62 @@ function choose(i){
  $('useX').hidden=!m?.allowX
  $('number').value='1'
  $('number').setAttribute('aria-label',m?.input||'정수')
- $('message').textContent=!m?(path?'선택한 부분에는 이 조작을 사용할 수 없어요. 다른 부분이나 탭을 골라 주세요.':
+ $('message').textContent=i===-1&&mode===0?'선택한 항은 반대편으로만 이항할 수 있어요.':!m?(path?'선택한 부분에는 이 조작을 사용할 수 없어요. 다른 부분이나 탭을 골라 주세요.':
   ['','분할할 숫자나 연산자, 분수선을 선택하세요.','병합할 연산자나 분수선을 선택하세요.','교환할 두 항 또는 연산자 +, ×를 선택하세요.','x 또는 처음 해와 같은 정수를 선택하세요.'][mode]):
   m.allowX?m.title+' · 정수 또는 x를 입력하세요.':
   !mode&&m.input?'양변에 적용할 연산과 정수를 선택하세요.':
   m.title+(m.input?' · '+m.input+' 입력':' · 적용을 누르면 식이 바뀝니다.')
+ if(study.active)study.decorate()
 }
-$('choices').onclick=e=>{if(e.target.dataset.choice!==undefined)choose(+e.target.dataset.choice)}
+$('choices').onclick=e=>{
+ if(e.target.dataset.unlock)return study.explainLock(+e.target.dataset.unlock)
+ if(e.target.dataset.choice!==undefined)choose(+e.target.dataset.choice)
+}
 $('useX').onclick=()=>{$('number').value='x'}
 $('number').onfocus=e=>e.target.select()
 $('form').onsubmit=e=>{
  e.preventDefault()
  const m=options[choice],v=$('number').value.trim().toLowerCase()
- if(!m)return
+ if(!m||m.locked||blockedTransfer(m))return
  let after
  try{after=m.run(v)}catch(err){$('message').textContent=err.message;return}
  if(Engine.same(current(),after)){$('message').textContent='식이 그대로예요. 다른 값이나 조작을 선택하세요.';return}
- const label=(path?(path[0]==='1'?'좌변 ':'우변 '):'')+m.title+(m.input?' '+(v==='x'?'x':BigInt(v)):'')
- s.history.splice(++s.pos,Infinity,{e:after,label})
+ const label=(mode&&path?(path[0]==='1'?'좌변 ':'우변 '):'')+m.title+(m.input?' '+(v==='x'?'x':BigInt(v)):'')
+ s.history.splice(++s.pos,Infinity,{e:after,label,...(study.active?{skill:m.rule.label}: {})})
  render()
 }
+// Older saved puzzles could use a numeric merge on x. Expand only the hint
+// for that step, leaving the saved target, generation count and history intact.
+function hintSteps({guide,root}){
+ if(root===undefined)return guide
+ return guide.flatMap(step=>{
+   const {p,mode,m,before,after}=step
+   if(mode!==2||!['계산','제곱 계산','x로 병합'].includes(m.title))return step
+   const part=Engine.at(before,p)
+   if(!Engine.hasX(part))return step
+   let state=before
+   const steps=[]
+   function use(path,tab,title,n){
+     const move=Engine.moves(state,path,tab,root).find(o=>o.title===title)
+     const next=move.run(n)
+     steps.push({before:state,after:next,p:path,mode:tab,m:move,n})
+     state=next
+   }
+   // If the output itself is x, keep an extra x during substitution.
+   const keep=Engine.at(after,p)==='x'
+   const target=keep?p[0]+'1'+p.slice(1):p
+   if(keep)use('',0,'양변 +','x')
+   for(const i of Engine.indices(part)){
+     if(part[i]==='x')use(target+Engine.key(i),4,'x → '+root)
+   }
+   use(target,2,m.title)
+   if(keep)use('',0,'양변 + x 제거')
+   return steps
+ })
+}
 $('hint').onclick=()=>{
- const g=level.guide
+ if(study.active)return study.hints()
+ const g=hintSteps(level)
  let i=g.findIndex(x=>Engine.same(x.before,current()))
  const off=i<0
  if(off)i=0
@@ -461,5 +531,6 @@ $('hint').onclick=()=>{
  }
  show()
 }
-start(index,endless,algebra)
+const study=makeStudy()
+study.boot()
 if(migrated)openModal('방정식 모드 업데이트','<p>이전 풀이에 새 규칙으로 진행할 수 없는 단계가 있어 방정식 문제나 기록을 조정했어요. 기존 저장본은 별도로 보관했어요.</p>')

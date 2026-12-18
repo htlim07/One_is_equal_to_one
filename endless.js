@@ -92,6 +92,12 @@ function randomPuzzle(E, random=Math.random, root, difficulty) {
         for(const n of shuffled(m.input?inputs:[undefined])){
           let after
           try { after=m.run(n) } catch { continue } // Non-divisor, for example.
+          // A numeric split introducing x can no longer be reversed by
+          // evaluating x directly. Keep generated paths one-step reversible.
+          if(algebra&&mode===1&&E.atom(E.at(before,p))){
+            const part=E.at(after,p)
+            if(part[0]!=='ax'&&E.hasX(part))continue
+          }
           if(!readable(after)||paths(after).length>14)continue
           const key=JSON.stringify(after)
           if(seen.has(key))continue

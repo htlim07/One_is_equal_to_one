@@ -1,0 +1,110 @@
+#learn{background:#fdf2da;color:#855419}
+#learn[aria-pressed=true]{background:#ffde97;color:#553811}
+#academy{max-width:1060px;margin-bottom:60px;word-break:keep-all}
+.schoolHead,.resume,.pathHead,.paths button,.tiles button,#coach{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.schoolHead{margin:24px 0 18px}
+.schoolHead>div,.schoolHead>button:first-child{margin-right:auto}
+.schoolHead button,.intro #lessonList,.intro #review{background:white;color:var(--green);border:1px solid #d5e5e0;width:auto;font-size:14px}
+.schoolHead small{color:var(--green);font-weight:bold}
+.resume{background:#12514f url(hills.svg) center /cover;color:white;padding:22px 28px;border-radius:20px;margin-bottom:18px}
+.resume h2{font-size:23px;margin-top:6px;display:block}
+.resume small{color:#b4ece1;font-weight:bold}
+.resume button{background:#ffdf98;color:#49351a;padding:12px 20px}
+.resume p{margin-bottom:0}
+.paths{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 22px}
+.pathHead{flex-wrap:wrap;gap:5px;padding:10px 4px}
+.pathHead strong{font:italic bold 28px Cambria,serif}
+.pathHead span{font-size:14px;font-weight:bold}
+.pathHead progress{width:100%;height:7px;appearance:none;border:none;border-radius:8px;overflow:hidden;accent-color:var(--green);background:#dce6e5}
+progress::-webkit-progress-bar{background:#dce6e5}
+progress::-webkit-progress-value{background:var(--green)}
+.pathHead:nth-child(2) progress::-webkit-progress-value{background:#6950bd}
+.pathHead:nth-child(2),.paths .ready:nth-child(even){color:#5945aa}
+.paths button,.tiles button{white-space:normal;text-align:left;padding:13px 18px;border:1px solid var(--line);background:white;border-radius:14px}
+.paths button span{flex:1}
+.paths small{color:var(--muted);font-size:13px}
+.paths span small{display:block;margin-top:2px;font-weight:500}
+.paths .ready,.tiles .ready{color:var(--green);border-color:#37a898;box-shadow:0 2px 6px #006b5910}
+.paths .ready:nth-child(even){border-color:#9780dd}
+#academy .complete{color:#00735e;background:#e6f6f0}
+#academy .waiting{color:#61717a;background:#edf1f1}
+#academy .waiting svg{width:17px}
+#academy button:hover{box-shadow:0 0 0 2px #3da893}
+#academy>h2{margin:22px 0 10px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:10px}
+#academy .danger{margin:30px 0 0 auto;color:#995545;font-size:13px}
+.availability{padding:14px;background:#e1f3ee;border-radius:12px}
+.learning .target{padding-top:12px}
+.learning .target .row{position:static;padding-inline:20px;flex-wrap:wrap}
+#tasks{margin-left:auto;font-size:13px;color:#ffdf98;word-break:keep-all}
+#destination{display:flex;align-items:center;gap:12px;overflow-x:auto;white-space:nowrap;padding:8px 20px;border-top:1px solid #ffffff30}
+#destination .math{margin:0;font-size:21px}
+#destination i{color:#ffdf98}
+#coach{background:#fff4d9;color:#684615;padding:6px 20px;font-size:14px;font-weight:bold}
+#coach button{font-size:13px}
+.guided{outline:3px solid #efb53e!important;outline-offset:2px}
+#summary{color:var(--green)}
+.finish{flex-wrap:wrap}
+#body .quiz{border:1px solid var(--line);margin-bottom:10px;white-space:normal;text-align:left}
+#body details{padding:14px 0;border-bottom:1px solid var(--line)}
+#body summary{font-weight:bold;color:var(--green);cursor:pointer}
+#body .primary{justify-content:center}
+#body{word-break:keep-all;overflow-wrap:anywhere}
+#choices [data-unlock],.tabs [data-unlock],#editBlocks[data-unlock]{background:#f1f4f4;color:#78848b;cursor:help;border-color:#e0e6e6}
+[data-unlock]::after{content:"";width:12px;height:14px;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 24'%3E%3Cpath d='M3 9V7a7 7 0 0 1 14 0v2h2v14H1V9zm3 0h8V7a4 4 0 0 0-8 0z'/%3E%3C/svg%3E") center/contain no-repeat}
+#choices .symbol[data-unlock]{position:relative}
+.symbol[data-unlock]::after{width:9px;height:10px;position:absolute;right:2px;top:2px}
+.learning #choices{width:100%}
+.learning #choices button:not(.symbol){height:auto;min-height:40px;font-size:14px;padding:6px 10px}
+.learning .intro>div:first-child{min-width:0}
+.learning #stage{letter-spacing:0;line-height:1.55}
+@media(max-width:920px){
+ header .row{gap:2px}
+ header button{padding:8px}
+ .brand{font-size:17px}
+}
+@media(max-width:650px){
+ header .row{flex-wrap:wrap;height:auto;padding:8px 0;justify-content:space-between}
+ .brand{width:100%;justify-content:center;margin-bottom:4px}
+ header button,#linear{font-size:12px;padding:7px 6px;gap:3px}
+ header button svg{display:none}
+ #linear i{font-size:15px}
+ .schoolHead,.resume,.pathHead,.paths button,.tiles button,#coach{gap:6px}
+ .schoolHead{margin-top:14px}
+ .schoolHead button,.intro #lessonList,.intro #review{font-size:12px;padding:7px 9px}
+ .schoolHead small{font-size:11px}
+ .resume{padding:16px}
+ .resume button{padding:10px;font-size:13px}
+ .resume h2{font-size:17px}
+ .paths{gap:7px}
+ .paths button{font-size:13px;padding:9px 7px}
+ .paths small{font-size:11px}
+ .pathHead strong{font-size:23px}
+ .pathHead span{font-size:12px}
+ .tiles{grid-template-columns:1fr 1fr}
+ .learning .tabs button{gap:2px;font-size:12px}
+ .learning .intro>div{width:100%}
+ .learning .intro{margin:10px 0}
+ .learning .intro button{height:32px}
+ .learning .target .row{padding-inline:12px}
+ .learning #tasks{font-size:12px}
+ #coach{font-size:12px;padding:5px 10px}
+ #coach button{padding:6px}
+ #win{padding:14px}
+ .finish button{padding:8px}
+ .learning .bar{flex-wrap:wrap}
+ .learning .tabs svg{display:none}
+}
+@media(max-width:360px){
+ header button,#linear{font-size:11px;padding:5px 3px}
+ .learning .tabs button{font-size:11px}
+ [data-unlock]::after{width:9px}
+}
+#wholeSide{padding:8px 16px 0}
+#wholeSide button{background:var(--mint);color:var(--green);font-size:13px;padding:7px 10px}
+.learning .tabs button[data-unlock] svg{display:none}
+
+.learning #tasks{background:#0a3d3c;padding:4px 10px;border-radius:9px;line-height:1.5}
+.resume{background-position:left center;background-size:120% 100%}
+.learning #choices:not(:has(button:nth-child(6))){width:auto}
+@media(max-width:650px){.learning #choices:not(:has(button:nth-child(6))){width:100%}}
