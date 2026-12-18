@@ -32,9 +32,13 @@ for(const q of course.questions){
    total++
  }
  assert(course.status(q,s).win,q.id+' '+JSON.stringify(course.status(q,s)))
+ assert(course.status(q,s).star,q.id)
  s.pos--
  assert(!course.status(q,s).win)
- if(q.via.length||Object.keys(q.goals).length)assert(!course.status(q,{history:[{e:q.start},{e:q.target}],pos:1}).win)
+ assert(!course.status(q,s).star)
+ const direct=course.status(q,{history:[{e:q.start},{e:q.target}],pos:1})
+ assert(direct.win)
+ assert.equal(direct.star,!q.via.length&&!Object.keys(q.goals).length)
  p.cleared[q.id]=true
 }
 console.log(course.questions.length,'lessons and',total,'moves passed')

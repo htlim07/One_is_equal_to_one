@@ -192,9 +192,9 @@ const Engine = (() => {
     const [op,a,b] = atom(t)?[]:t
     if(mode===0 && !p) {
       ops.forEach(o=>add('양변 '+o,(n,s)=>{
-        if(o==='×'||o==='÷') nonzero(n)
+        if(o==='÷') check(n!==0n,'0으로 나눌 수 없어요.')
         return ['=',[o,a,s],[o,b,s]]
-      },'정수',o,o==='+'||o==='−'||root!=='0'))
+      },'정수',o,o!=='÷'||root!=='0'))
       add('양변 제곱',()=>['=',['²',a],['²',b]],'','□²')
       if(is(a,'²')&&is(b,'²')){
         const bases=['=',a[1],b[1]]

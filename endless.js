@@ -88,7 +88,8 @@ function randomPuzzle(E, random=Math.random, root, difficulty) {
       }
       for(const {p,m} of shuffled(choices)){
         const inputs=[2,3,4,5,6,7,8,9]
-        if(m.allowX)inputs.push('x')
+        // Multiplication by zero is playable but has no cancellation step.
+        if(m.allowX&&!(root==='0'&&m.title==='양변 ×'))inputs.push('x')
         for(const n of shuffled(m.input?inputs:[undefined])){
           let after
           try { after=m.run(n) } catch { continue } // Non-divisor, for example.

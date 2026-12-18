@@ -134,7 +134,8 @@ $('help').onclick=()=>openModal('게임 방법',`
  <p><b>제곱</b>　양변조작에서 □²을 누르거나, 9 같은 수를 분할해 3² 또는 (−3)²을 만드세요. 같은 두 식의 곱은 병합에서 제곱으로 묶을 수 있어요.</p>
  <p>위첨자 ²을 선택하면 분할에서 곱셈으로 펼치고 병합에서 계산해요. 괄호 안은 먼저 계산하세요. 양변의 제곱은 밑의 값이 같을 때만 제거할 수 있어요.</p>
  <p><b>무한 모드 난이도</b>　일반과 방정식 모두 목표를 만들 때 사용한 조작 횟수로 나눠요. ${Object.values(difficulties).map(d=>d.name+' '+d.min+'~'+d.max+'회').join(', ')}입니다. 생성 스텝은 풀이 제한이나 최소 횟수를 뜻하지 않아요. 모드와 난이도별로 풀던 문제가 저장돼요.</p>
- <p><b>양변조작</b>　양쪽에 같은 연산을 붙이거나 제거할 수 있어요. 양변 교환으로 좌우를 바꾸고, 이항으로 바깥쪽 덧셈·뺄셈의 마지막 항을 반대편으로 옮겨요.</p>
+ <p><b>양변조작</b>　양변에 같은 수를 더하거나 빼고, 곱하거나 나눌 수 있어요. 양변 교환은 등호 양쪽을 통째로 바꿔요. 이항은 맨 바깥 덧셈이나 뺄셈의 마지막 항을 부호를 바꿔 반대편으로 옮겨요.</p>
+ <p><b>0을 곱하면</b>　x = 3에서 양변에 0을 곱하면 x × 0 = 3 × 0이 돼요. 어떤 수를 x에 넣어도 양쪽 값이 0이라서 이 식만으로는 원래 해를 알 수 없어요. 0으로 나눌 수 없으므로 ‘제거’는 불가능해요. 이전 식으로 돌아가려면 ‘실행 취소’를 누르세요.</p>
  <p><b>분할</b>　숫자를 눌러 둘로 나누세요. 첫째 수를 입력하면 나머지는 자동으로 정해져요. 나눗셈은 분모를 입력해요. 연산자를 고르면 분배나 통분도 가능해요.</p>
  <p><b>병합</b>　계산할 연산자나 분수선을 누르세요. 나눗셈은 나누어떨어져야 해요. 묶기와 약분도 여기서 해요.</p>
  <p><b>식변형</b>　같은 연산이 세 항 이상 이어지면 바꿀 두 항을 누르세요. 예를 들어 2 × 3 × 4에서 2와 4를 누르고 1 ↔ 3 교환을 적용하면 4 × 3 × 2가 돼요. 괄호 위치는 그대로예요.</p>
@@ -466,12 +467,21 @@ function choose(i){
   !mode&&m.input?'양변에 적용할 연산과 정수를 선택하세요.':
   m.title+(m.input?' · '+m.input+' 입력':' · 적용을 누르면 식이 바뀝니다.')
  if(study.active)study.decorate()
+ explainProduct()
 }
+function explainProduct(){
+ if(mode!==0||options[choice]?.title!=='양변 ×')return
+ const v=$('number').value.trim().toLowerCase()
+ const zero=/^-?0+$/.test(v)||(v==='x'&&level.root==='0')
+ $('message').textContent=zero?'양변의 값이 모두 0이 돼요. 0은 나눠서 지울 수 없으니 이전 식으로 돌아가려면 실행 취소를 누르세요.':
+   '양변에 곱할 '+(algebra?'정수 또는 x를':'정수를')+' 입력하세요.'
+}
+$('number').addEventListener('input',explainProduct)
 $('choices').onclick=e=>{
  if(e.target.dataset.unlock)return study.explainLock(+e.target.dataset.unlock)
  if(e.target.dataset.choice!==undefined)choose(+e.target.dataset.choice)
 }
-$('useX').onclick=()=>{$('number').value='x'}
+$('useX').onclick=()=>{$('number').value='x';explainProduct()}
 $('number').onfocus=e=>e.target.select()
 $('form').onsubmit=e=>{
  e.preventDefault()

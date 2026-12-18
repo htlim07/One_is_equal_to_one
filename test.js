@@ -45,8 +45,17 @@ for(const t of ['0',['×','0','0'],['×','0','-3'],['÷','0','-3'],['−',['÷',
  ['+',['×','2','3'],['×','2','4']],['÷',['×','2','3'],['×','3','3']]])
  samples.push(['=',t,t])
 for(const e of samples)for(const p of paths(e))
- for(const out of candidates(e,p,[-2,0,2,3]))verify(e,out,p)
-assert.throws(()=>E.moves(E.initial,'',0)[2].run('0'))
+ for(const out of candidates(e,p,[-2,0,2,3])){
+   if(!p&&E.same(out,['=',['×',e[1],'0'],['×',e[2],'0']]))continue
+   verify(e,out,p)
+ }
+for(const [root,input] of [[undefined,'0'],['3','0'],['0','0'],['0','x']]){
+ const e=root===undefined?E.initial:['=','x',root]
+ const out=E.moves(e,'',0,root).find(m=>m.title==='양변 ×').run(input)
+ assert.deepEqual(out,['=',['×',e[1],input],['×',e[2],input]])
+ assert(E.holds(out,root))
+ assert(!E.moves(out,'',0,root).some(m=>m.title.endsWith('제거')))
+}
 assert.throws(()=>E.moves(E.initial,'',0)[3].run('0'))
 assert.throws(()=>E.moves(E.initial,'1',1)[2].run('2'))
 assert.equal(E.moves(['=',['÷','2','3'],'1'],'1',2).some(m=>m.title==='계산'),false)

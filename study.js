@@ -4,13 +4,15 @@ function makeStudy(){
  const empty=()=>({cleared:{},sessions:{},seen:{},special:{},last:'',page:''})
  let p=empty(),active=null,coaching=false,goalShown=null,unlocks=[],storageError=false
  try{Object.assign(p,JSON.parse(localStorage.getItem(storage)))}catch{}
+ // Earlier saves could only clear a lesson by meeting every condition.
+ for(const record of Object.values(p.cleared))record.star??=true
  const panel=$('academy'),main=document.querySelector('main')
  const group=()=>c.groupId(active)
  const chapter=q=>c.chapters[q.ch-1]
  const note=q=>chapter(q)[q.course?'note2':'note1']
  const unlocked=q=>chapter(q).common+(q.course&&chapter(q).extra?' · '+chapter(q).extra:'')
  const count=qs=>qs.filter(q=>c.done(q.id,p)).length
- const progressText=qs=>count(qs)+' / '+qs.length
+ const progressText=qs=>count(qs)+' / '+qs.length+'　★ '+qs.filter(q=>p.cleared[q.id]?.star).length
  const trackName=k=>k?'x = a':'1 = 1'
  const locked=id=>c.requirements(id,p).length>0
  const inStudy=()=>!!active||!panel.hidden
@@ -90,25 +92,31 @@ function makeStudy(){
  }
  function evaluate(){
    const state=c.status(active,s)
-   if(goalShown!==state.via){
-     goalShown=state.via
-     const via=active.via[state.via]
-     $('goalTitle').textContent=via?'경유 등식 '+(state.via+1)+' / '+active.via.length:'목표 등식'
+   const shown=state.win?active.via.length:state.via
+   if(goalShown!==shown){
+     goalShown=shown
+     const via=active.via[shown]
+     $('goalTitle').textContent=via?'별 경유식 '+(shown+1)+' / '+active.via.length:'목표 등식'
      showGoal(via||active.target,false,true)
      $('destination').hidden=!via
      $('destination').innerHTML=via?'최종 목표　'+math(active.target):''
    }
    const goals=state.goals.map(g=>(g.n>=g.total?'✓ ':'○ ')+g.label+(g.total>1?' '+Math.min(g.n,g.total)+'/'+g.total:''))
-   $('tasks').hidden=!goals.length
-   $('tasks').textContent=goals.length?'목표: '+goals.join('　'):''
+   if(active.via.length)goals.unshift(state.via===active.via.length?'✓ 경유식 통과':'○ 경유식 먼저 통과')
+   $('tasks').hidden=false
+   $('tasks').textContent=goals.length?'★ 별 조건　'+goals.join('　'):'★ 목표 등식 완성'
    if(state.win){
      if(!c.done(active.id,p)){
        const before=[...c.groups.keys()].filter(locked)
-       p.cleared[active.id]={date:Date.now(),history:s.history.slice(0,s.pos+1)}
+       p.cleared[active.id]={date:Date.now(),history:s.history.slice(0,s.pos+1),star:state.star}
        unlocks=before.filter(id=>!locked(id)).map(id=>c.name(c.groups.get(id)[0]))
      }
+     const record=p.cleared[active.id]
+     if(state.star)record.star=true
      const qs=c.groups.get(group())
-     $('summary').innerHTML='<strong>'+active.ch+'단원 '+(c.complete(group(),p)?'완료 · ':'')+progressText(qs)+'</strong>'+
+     const reward=state.star?'별 획득!':record.star?'이번 풀이는 조건 미달 · 획득한 별은 유지돼요.':'별 없이 완료 · 다시 풀어서 별을 받을 수 있어요.'
+     $('summary').innerHTML='<div class="reward">'+(state.star?'<b>★</b>':'☆')+' '+reward+'</div>'+
+       '<strong>'+active.ch+'단원 '+(c.complete(group(),p)?'완료 · ':'')+progressText(qs)+'</strong>'+
        (goals.length?'<p>'+goals.join('　')+'</p>':'')+
        (unlocks.length?'<p>새로 열린 단원<br>'+unlocks.join('<br>')+'</p>':'')
    }
@@ -116,9 +124,6 @@ function makeStudy(){
  }
  function afterRender(win){
    if(win){coaching=false;$('coach').hidden=true;return}
-   if(Engine.same(current(),active.target)){
-     $('message').textContent=goalShown<active.via.length?'먼저 경유 등식을 완성하세요.':'등식은 맞았어요. 위에 표시된 필수 조작을 완료하세요.'
-   }
  }
  function markLock(el,ch){
    if(ch){
@@ -164,10 +169,18 @@ function makeStudy(){
    }
    guide()
  }
+ function example(q){
+   const step=q.steps.find(a=>a.required)||q.steps.at(-1)
+   const i=q.steps.indexOf(step)
+   const before=i?q.steps[i-1].after:q.start
+   return '<div class="scroll">'+math(before)+'</div><p>↓ '+step.instruction+'</p><div class="scroll">'+math(step.after)+'</div>'
+ }
  function introduce(){
+   const idea=active.hints[0]
+   const detail=note(active).includes(idea)||active.unit==='양변 곱셈'?'':'<p>'+idea+'</p>'
    openModal(active.id+' · '+active.unit,
-    '<p>'+note(active)+'</p><p>'+active.hints[0]+'</p><div class="scroll">'+math(active.target)+'</div>'+
-    '<p><b>단원 조작</b>　'+unlocked(active)+'</p><p>안내 중에도 다른 방법으로 풀 수 있어요.</p>'+
+    '<p>'+note(active)+'</p>'+detail+'<b>조작 예시</b>'+example(active)+
+    '<p>다른 방법으로 풀어도 돼요. 조작 안내는 언제든 끌 수 있어요.</p>'+
     '<button class="primary" id="guidedStart">조작 안내 시작</button><button id="skipStart">직접 풀기</button>')
    $('guidedStart').onclick=()=>{dialog.close();coaching=true;guide()}
    $('skipStart').onclick=()=>dialog.close()
@@ -214,8 +227,7 @@ function makeStudy(){
      const list=c.groups.get(id),q=list[0]
      const examples=list.filter((a,i)=>!i||a.unit!==list[i-1].unit)
      return '<details '+(id===ids[0]?'open':'')+'><summary>'+c.name(q)+'</summary><p>'+note(q)+'</p><p>해금　'+unlocked(q)+'</p>'+examples.map(a=>{
-       const m=a.steps.find(b=>b.required)||a.steps.at(-1)
-       return '<h4>'+a.unit+'</h4><p>'+a.tip+'</p><p>'+m.instruction+'</p><div class="scroll">'+math(m.after)+'</div>'
+       return '<h4>'+a.unit+'</h4><p>'+a.hints[1]+'</p>'+example(a)
      }).join('')+'</details>'
    }).join(''))
    if(first)$('firstClear').onclick=()=>openModal('내 첫 완료 풀이 · '+active.id,first.history.map((a,i)=>'<p>'+pad(i)+'　'+a.label+'</p><div class="scroll">'+math(a.e)+'</div>').join(''))
@@ -237,7 +249,7 @@ function makeStudy(){
      const q=qs[0],isLocked=locked(id),done=c.complete(id,p)
      html+=link(id,'<small>'+id.slice(1)+'</small><span>'+c.title(q)+'<small>'+progressText(qs)+'</small></span>'+(isLocked?lockIcon:done?'✓':'→'),isLocked?'waiting':done?'complete':'ready')
    }
-   return html+'</div><p>1=1 단원을 마치면 같은 번호의 x=a 단원에 도전할 수 있어요. 각 과정은 순서대로 열려요.</p>'+link('clear','교육 진도 전체 초기화','danger')
+   return html+'</div><p>1=1 단원을 마치면 같은 번호의 x=a 단원에 도전할 수 있어요. 별이 없어도 다음 문제로 넘어갈 수 있어요.</p>'+link('clear','교육 진도 전체 초기화','danger')
  }
  function chapterPage(id){
    const list=c.groups.get(id),q=list[0]
@@ -250,7 +262,8 @@ function makeStudy(){
        html+='<h2>'+unit+'</h2><div class="tiles">'
      }
      const open=c.available(a,p),finished=c.done(a.id,p)
-     html+=link(a.id,'<span>'+a.id.slice(-2)+'번</span>'+(open?finished?'✓ 완료':p.sessions[a.id]?'이어하기':'시작 →':lockIcon),!open?'waiting':finished?'complete':'ready')
+     const badge=p.cleared[a.id]?.star?'<b class="earned" aria-label="별 획득">★</b>':'<b aria-label="별 미획득">☆</b>'
+     html+=link(a.id,'<span>'+a.id.slice(-2)+'번</span>'+(open?finished?'완료 '+badge:p.sessions[a.id]?'이어하기':'시작 →':lockIcon),!open?'waiting':finished?'complete':'ready')
    }
    return html+'</div>'+link('clear-'+id,'이 단원 진도 초기화','danger')
  }
@@ -272,7 +285,7 @@ function makeStudy(){
  }
  const distractors=[
    '아니다. 등호 양쪽에 같은 수가 같은 순서로 있어야 한다.','오른쪽도 자동으로 바뀌어 3 = 3이 된다.','값이 같으므로 바로 끝난다.',
-   '두 식 모두 계산하면 0이다.','분자와 분모가 같으므로 항상 1이다.','양쪽을 다시 0으로 나누면 된다.',
+   '두 식 모두 계산하면 0이다.','분자와 분모가 같으므로 항상 1이다.','알 수 있어요. 양변의 0을 지우면 x = 3이 돼요.',
    '두 식 모두 차이가 5이므로 같다.','두 수의 순서만 달라져서 값이 같다.','어느 쪽이든 2다.','(9 − 4) − 1 = 4이다.',
    '3뿐이다.','0을 대입하면 등식이 성립하지 않는다.','어떤 해도 잃지 않는다.','치환을 되돌릴 수 있으므로 반드시 동치다.'
  ]

@@ -72,8 +72,8 @@ function createCourse(data,engine){
    }
    const goals=Object.entries(q.goals).map(([label,total])=>({label,total,n:counts[label]||0}))
    const reached=engine.same(session.history[session.pos].e,q.target)
-   const win=reached&&via===q.via.length&&goals.every(g=>g.n>=g.total)
-   return {via,goals,reached,win}
+   const star=reached&&via===q.via.length&&goals.every(g=>g.n>=g.total)
+   return {via,goals,win:reached,star}
  }
  return {chapters,questions,special,byId,tracks,groupId,groups,name,title,done,complete,requirements,available,next,describe,status}
 }
